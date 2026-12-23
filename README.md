@@ -7,7 +7,8 @@
 - EQ Bands: 5
 - Characteristic CMD: `00001101-d102-11e1-9b23-00025b00a5a5`
 - Characteristic RESP: `00001102-d102-11e1-9b23-00025b00a5a5`
-- EQ Read Command: `001d0a050000 hingga 001d0a050404`
+- EQ Read Command: `001d0a050000 - 001d0a050404` (format `00 1D 0A 05 <start> <end>`)
+- EQ Write Command: `00 1D 0A 06 <i> <i> <master:2> <band:7>`
 
 ## Struktur Paket Response
 
@@ -16,14 +17,28 @@ Panjang paket response EQ adalah 43 byte:
 | Offset | Length | Description |
 | --- | --- | --- |
 | 0–3 | 4 | Response identifier: 00 1D 0B 05 |
-| 4–7 | 4 | Header / metadata |
-| 8–14 | 7 | Band 1 |
-| 15–21 | 7 | Band 2 |
-| 22–28 | 7 | Band 3 | 
-| 29–35 | 7 | Band 4 |
-| 36–42 | 7 |Band 5 |
+| 4–7 | 4 | Header + Master field |
+| 8–14 | 7 | Band 1 (index 0) |
+| 15–21 | 7 | Band 2 (index 1) |
+| 22–28 | 7 | Band 3 (index 2) | 
+| 29–35 | 7 | Band 4 (index 3) |
+| 36–42 | 7 | Band 5 (index 4) |
 
 *Masing-masing band menggunakan struktur data sepanjang 7 byte.*
+
+## Struktur Paket Write
+
+| Offset | Length | Description |
+| --- | --- | --- |
+| 0–1 | 2 | Vendor ID: `00 1D` |
+| 2–3 | 2 | PDU Command |
+| 4 | 1 | Start band index |
+| 5 | 1 | End band index |
+| 6-7 | 2 | Master field (From offset 6-7 packet RESP)  | 
+| 8-14 | 7 | Encoded band data |
+
+- **1 band/packet**: Dari pengujian, write ke banyak band (multi-band write) menyebabkan konfigurasi EQ error
+- **Commit/Save behaviour**: Write ke band 1-4 hanya memodifikasi EQ (live preview?) tanpa menyimpan perubahan. Sedangkan write ke band 5 (index 4) memicu '`commit`' yang menyimpan EQ aktif ke flash.
 
 ## Struktur Data EQ Band
 
@@ -141,5 +156,5 @@ freq = int.from_bytes(b[0:2], "big")
 ## More works
 
 - Fungsi byte ke-4 pada setiap band (filter type, flag, atau parameter internal DSP?)
-- Apakah perubahan EQ langsung tersimpan di perangkat atau membutuhkan perintah commit tambahan?
-- User defined EQ terpisah dari stock EQ preset
+- Fungsi byte pada offset 4-7 pada paket RESP(?)
+- User defined EQ terpisah dari stock EQ preset(?)
